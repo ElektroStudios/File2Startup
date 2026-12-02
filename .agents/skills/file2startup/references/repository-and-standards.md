@@ -1,0 +1,21 @@
+# Repository and engineering baseline
+
+## Inspected baseline
+
+- Repository: https://github.com/ElektroStudios/File2Startup ; master commit `6482c5f3ff7f919690fb6d30c0917ff789dce969`, version `1.6.0.0` in AssemblyInfo and v1.6 current in `Docs/CHANGELOG.md`. The attached source matched all 18 selected remote Git blobs after allowing CRLF normalization. Treat these as historical baseline facts, not a substitute for inspecting the future worktree.
+- `Source/File2Startup.sln` includes the classic WinForms project `Source/File2Startup/File2Startup.vbproj` and SDK-style `Source/File2Startup.Tests/File2Startup.Tests.vbproj`. Both target net48, AnyCPU, Prefer32Bit false. Main project global Strict Off/Infer On is legacy; Main and new authored code explicitly Strict On/Explicit On/Infer Off. Do not indiscriminately change project-wide compiler options or generated files.
+- Main references `Microsoft.Bcl.HashCode` 6.0.0 via PackageReference, used by `RecentFileEntry.GetHashCode`. Tests reference it too, plus Microsoft.NET.Test.Sdk 18.11.0, MSTest.TestAdapter and MSTest.TestFramework 4.5.2. Preserve package versions unless the task calls for updates. `System.ValueTuple` is a framework reference in the app. No active packages.config or System.Resources.Extensions at this baseline. Migration `9183227`, removal `6482c5f` are intentional. The project does not explicitly set GenerateResourceUsePreserializedResources; Sonar invokes MSBuild with false. Do not restore old packages.config, resource resolver workarounds, or force preserialized resources for sandbox convenience.
+- Startup manifest is `Source/File2Startup/app.manifest` (`highestAvailable`, uiAccess false). There is also a My Project manifest; inspect the actual ApplicationManifest property. Do not change elevation policy without explicit scope. Never attempt to elevate tests to access production startup locations.
+
+## Source map (paths relative to Source/File2Startup)
+
+- `Core/StartupCommand.vb`: immutable command model, parsing, normalization, injectable file-existence predicate. `RecentFileEntry.vb`, `RecentFileList.vb`: persisted MRU representation and operations. `StartupRegistryKeys.vb`: scope identity. `AppTheme.vb`, `ThemePreference.vb`: theme settings and Windows app theme detection.
+- `UserInterface/Main.vb`: user actions, item builder, startup list, registry orchestration, settings and localization. `Main.Designer.vb`/`Main.resx`: layout. `Aboutform.vb` and its designer/resx files: About window.
+- `UserInterface/Localization/UIStrings.vb`: en/es/pt tables. `UserInterface/Theming/{ThemeManager,ThemePalette,ThemedToolStripRenderer,WindowThemeUtil}.vb`. `UserInterface/Controls/{IconButton,ToggleSwitch,ToggleSwitchGlyphs,ToggleSwitchLayout,ToolStripToggleSwitch}.vb`.
+- `Tools/Core/RegistryUtil.vb`, `FileSystemUtil.vb`, `ImageUtil.vb`, `ControlHintManager.vb`, `ControlHintInfo.vb`, `ControlHintType.vb`, `CenteredMessageBox.vb`, `WindowMagnetizer.vb`, `UtilReflection.vb`. `Tools/Interop/`: native methods, messages, flags, native structs, delegates. These are local implementations: do not replace them with unrelated DevCase library versions.
+- `My Project/Settings.settings`, `Settings.Designer.vb`, `Resources.resx`, `Resources.Designer.vb`, `AssemblyInfo.vb` and `Resources/*.png`. Keep resource generation compatible with Visual Studio. The removed per-language Main.en/es/pt resources are not to be recreated; the current Aboutform.es/pt.resx files do exist and must not be deleted indiscriminately.
+- `README.MD` (case matters), `Docs/CHANGELOG.md`, `.github/workflows/build.yml`, `appveyor.yml`. README describes startup management broadly; implementation only lists its selected registry scopes and view. Do not claim complete Windows startup coverage.
+
+## Rules
+
+Read full coding standards. Existing authored source uses UTF-8 BOM/CRLF; preserve exact encoding and line endings of edited files and generated resources. Respect actual compile includes (classic) vs SDK default globs (tests). Preserve XML docs, region organization and genuine extension points, including WindowMagnetizer overridable members. Do not invent dependencies or generic UI controls not needed for this app. Keep core independent of live registry/UI; model real OS-dependent behavior through deterministic injection seams where needed.
