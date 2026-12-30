@@ -86,7 +86,6 @@ jobs:
         run: |
           import os
           import shutil
-          import zipfile
           from pathlib import Path
 
           workspace = Path(os.environ['GITHUB_WORKSPACE'])
@@ -108,20 +107,18 @@ jobs:
           # Use only the freshly built application output, never the test output.
           shutil.copytree(source, target)
 
-          # These context-menu icons exist only in the original installer archive.
-          # Preserve their exact bytes without copying any legacy application binaries.
-          with zipfile.ZipFile(workspace / '# Inno Setup Source-Code.zip') as archive:
-              for name in ('File2Startup.OpenFile.ico', 'File2Startup.Run.ico'):
-                  data = archive.read(f'{{app}}/{name}')
-                  if len(data) < 6 or data[:4] != bytes((0, 0, 1, 0)):
-                      raise ValueError(f'Invalid icon resource: {name}')
-                  destination = target / name
-                  if destination.exists():
-                      if not destination.is_file() or destination.read_bytes() != data:
-                          raise ValueError(f'Conflicting installer resource: {name}')
-                  else:
-                      destination.write_bytes(data)
-                  print(f'Included original installer resource: {name}')
+          # Stage the context-menu icons directly from the tracked Assets directory.
+          for name in ('File2Startup.OpenFile.ico', 'File2Startup.Run.ico'):
+              data = (workspace / 'Assets' / name).read_bytes()
+              if len(data) < 6 or data[:4] != bytes((0, 0, 1, 0)):
+                  raise ValueError(f'Invalid icon resource: {name}')
+              destination = target / name
+              if destination.exists():
+                  if not destination.is_file() or destination.read_bytes() != data:
+                      raise ValueError(f'Conflicting installer resource: {name}')
+              else:
+                  destination.write_bytes(data)
+              print(f'Included tracked installer resource: {name}')
 
           print('Staged application and required distribution resources.')
 
@@ -144,8 +141,8 @@ jobs:
       changelog-path: 'Docs/CHANGELOG.md'
       executable: 'File2Startup.exe'
 
-      # Replace the legacy application payload, leaving the original ZIP unchanged.
-      replace-app-payload: true
+      # Require an empty application directory in the installer source archive.
+      replace-app-payload: false
 
       # Exclude PDB symbols and assembly XML documentation from both packages.
       # Preserve runtime dependencies and configuration files.
